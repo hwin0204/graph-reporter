@@ -20,12 +20,14 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+var DEFAULT_FASTAPI_SERVER_URL = 'https://graph-reporter-895311322856.asia-northeast3.run.app';
+
 /**
  * 상단 헤더 서버 연결 상태 확인 (🟢 Connected)
  */
 function checkServerConnection() {
   var props = PropertiesService.getScriptProperties();
-  var serverUrl = (props.getProperty('FASTAPI_SERVER_URL') || '').trim().replace(/\/+$/, '');
+  var serverUrl = (props.getProperty('FASTAPI_SERVER_URL') || DEFAULT_FASTAPI_SERVER_URL).trim().replace(/\/+$/, '');
   var hasGeminiKey = Boolean((props.getProperty('GEMINI_API_KEY') || '').trim());
   var nowKst = formatKstNow_();
 
@@ -118,7 +120,7 @@ function runReporterAgent(topicRaw) {
   }
 
   var props = PropertiesService.getScriptProperties();
-  var serverUrl = (props.getProperty('FASTAPI_SERVER_URL') || '').trim().replace(/\/+$/, '');
+  var serverUrl = (props.getProperty('FASTAPI_SERVER_URL') || DEFAULT_FASTAPI_SERVER_URL).trim().replace(/\/+$/, '');
 
   // 1순위: Cloud Run / FastAPI LangGraph 서버(@main.py) 연동
   if (serverUrl) {
