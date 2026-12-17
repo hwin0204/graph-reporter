@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+  <title>Graph Reporter AI — 인터넷 검색 & 심층 기사 작성 대시보드</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.78);
+      --bg-sub: rgba(15, 23, 42, 0.62);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
+      --text-muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --blue-border: rgba(59, 130, 246, 0.4);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.4);
+      --danger: #ef4444;
+      --shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+      --radius: 14px;
+      --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-sub: #f8fafc;
+      --border: rgba(15, 23, 42, 0.11);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --text-muted: #64748b;
+      --blue-soft: rgba(59, 130, 246, 0.08);
+      --emerald-soft: rgba(16, 185, 129, 0.08);
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    button, input { font-family: inherit; font-size: 16px; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    html[data-theme="light"] .topbar {
+      background: rgba(255, 255, 255, 0.9);
+    }
+    .topbar-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--emerald));
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .status-badge.error {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--blue-border); }
+    .btn-primary {
+      border: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), #2563eb);
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-emerald {
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    /* Main Workspace */
+    main { padding: 22px 0 48px; }
+
+    /* Topic Input Bar */
+    .control-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .search-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topic-input {
+      flex: 1 1 280px;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text);
+      outline: none;
+    }
+    .topic-input:focus { border-color: var(--blue); }
+    .quick-topics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .quick-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .chip {
+      padding: 5px 12px;
+      min-height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text-soft);
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Pipeline Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    @media (min-width: 768px) {
+      .stepper { grid-template-columns: repeat(4, 1fr); }
+    }
+    .step-pill {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .step-pill.active {
+      border-color: var(--blue-border);
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .step-pill.done {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    /* Dual Split-Screen Main Panel (Priority 1) */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 900px) {
+      .split-grid {
+        grid-template-columns: 0.92fr 1.18fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 460px;
+    }
+    .panel-blue { border-top: 4px solid var(--blue); }
+    .panel-emerald { border-top: 4px solid var(--emerald); }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .panel-blue .panel-title { color: #60a5fa; }
+    html[data-theme="light"] .panel-blue .panel-title { color: #1d4ed8; }
+    .panel-emerald .panel-title { color: #34d399; }
+    html[data-theme="light"] .panel-emerald .panel-title { color: #047857; }
+
+    .panel-body {
+      padding: 18px;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 680px;
+    }
+
+    /* LangGraph Flow Diagram Pill Row */
+    .graph-flow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: var(--text-soft);
+    }
+    .node-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--blue-border);
+      font-weight: 700;
+    }
+
+    /* Step Trace Cards (Left/Blue Panel) */
+    .trace-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .trace-card {
+      padding: 13px 15px;
+      border-radius: 10px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+    }
+    .trace-card.final { border-left-color: var(--emerald); }
+    .trace-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #60a5fa;
+      font-weight: 700;
+    }
+    html[data-theme="light"] .trace-meta { color: #2563eb; }
+    .trace-title {
+      font-weight: 700;
+      font-size: 0.93rem;
+      margin-bottom: 5px;
+    }
+    .trace-detail {
+      font-size: 0.87rem;
+      color: var(--text-soft);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Generated Article Typography (Right/Emerald Panel) */
+    .article-view h1 {
+      margin: 0 0 10px;
+      font-size: 1.5rem;
+      line-height: 1.32;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
+    }
+    .article-view h2 {
+      margin: 0 0 18px;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--emerald);
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      word-break: keep-all;
+    }
+    .article-view h3 {
+      margin: 20px 0 8px;
+      font-size: 0.92rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--emerald);
+    }
+    .article-view h4 {
+      margin: 18px 0 8px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .article-view .lead-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      border-left: 4px solid var(--emerald);
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .article-view p {
+      margin: 0 0 12px;
+      color: var(--text-soft);
+      font-size: 0.97rem;
+      line-height: 1.78;
+      word-break: keep-all;
+    }
+    .article-view ul {
+      margin: 8px 0 14px;
+      padding-left: 20px;
+      color: var(--text-soft);
+    }
+
+    /* Empty & Loading State */
+    .empty-state {
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* Bottom Metadata Summary Card: Internet Sources (Priority 3) */
+    .sources-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .sources-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sources-head h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+    .sources-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .sources-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .sources-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .source-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease;
+    }
+    .source-item:hover { border-color: var(--blue-border); }
+    .source-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+    .source-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: #60a5fa;
+      font-weight: 700;
+    }
+    html[data-theme="light"] .source-badge { color: #1d4ed8; }
+    .source-title {
+      font-size: 0.89rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+    .source-link {
+      font-size: 0.78rem;
+      color: var(--blue);
+      font-weight: 600;
+      margin-top: auto;
+    }
+
+    /* Config Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 90;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- 상단 헤더: 서버 연결 상태 표시 (🟢 Connected) -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">GR</div>
+        <div>
+          <div class="brand-title">Graph Reporter AI</div>
+          <div class="brand-sub">인터넷 검색 & 비판적 심층 분석 기사 작성 대시보드</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="serverStatusBadge" class="status-badge" role="status">
+          <span>🟢</span>
+          <span id="serverStatusText">Connected · 서버 확인 중...</span>
+        </div>
+        <button id="configBtn" type="button" class="btn">⚙️ @main.py 서버 설정</button>
+        <button id="themeBtn" type="button" class="btn" aria-label="테마 전환">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 주제 입력 및 단계별 프로세스 컨트롤 -->
+    <section class="control-card" aria-label="이슈 주제 입력">
+      <form id="topicForm" class="search-form">
+        <input
+          id="topicInput"
+          class="topic-input"
+          type="text"
+          maxlength="150"
+          required
+          placeholder="심층 분석 기사를 작성할 최근 이슈 주제를 입력하세요 (예: AI 일자리 대체, 반도체 관세, 플랫폼 독점)"
+        />
+        <button id="runBtn" type="submit" class="btn btn-primary">🔍 인터넷 검색 & 심층 기사 생성</button>
+      </form>
+
+      <div class="quick-topics">
+        <span class="quick-label">추천 이슈:</span>
+        <button type="button" class="chip" onclick="quickRun('AI 일자리 대체 논란')">AI 일자리 대체 논란</button>
+        <button type="button" class="chip" onclick="quickRun('국내 반도체 산업 위기')">국내 반도체 산업 위기</button>
+        <button type="button" class="chip" onclick="quickRun('배달 플랫폼 수수료 갈등')">배달 플랫폼 수수료 갈등</button>
+        <button type="button" class="chip" onclick="quickRun('기후위기 탄소중립 정책')">기후위기 탄소중립 정책</button>
+      </div>
+
+      <div class="stepper" aria-label="단계별 기사 생성 프로세스">
+        <div id="st1" class="step-pill">1. 이슈 검색 · 주체 선정</div>
+        <div id="st2" class="step-pill">2. 목차 설계 · 추가 검색</div>
+        <div id="st3" class="step-pill">3. 심층 쟁점 재검색</div>
+        <div id="st4" class="step-pill">4. 최종 기사 완성</div>
+      </div>
+    </section>
+
+    <!-- 메인 듀얼 패널 (Split-Screen): 좌측 블루(검색·분석) / 우측 에메랄드(기사 전문) -->
+    <section class="split-grid" aria-label="검색 분석 및 기사 전문 비교 영역">
+      <!-- 좌측/윗 패널: 인터넷 검색 소스 및 분석 (블루 계열) -->
+      <article class="panel panel-blue">
+        <div class="panel-header">
+          <h2 class="panel-title">🔎 인터넷 검색 소스 및 단계별 분석</h2>
+          <span id="stepCountBadge" style="font-size:0.8rem; color:var(--text-muted); font-family:var(--font-mono);">대기 중</span>
+        </div>
+        <div class="panel-body">
+          <div class="graph-flow" aria-label="LangGraph 실행 흐름">
+            <span class="node-tag">START</span> →
+            <span class="node-tag">generate</span> →
+            <span class="node-tag">route_tools</span> →
+            <span class="node-tag">BasicToolNode</span> →
+            <span class="node-tag">END</span>
+          </div>
+          <div id="traceContainer" class="trace-list">
+            <div class="empty-state">
+              상단 입력창에 최근 이슈 주제를 입력하면<br />
+              <strong>get_current_time → get_web_search → 목차·재검색 → 최종 기사 작성</strong><br />
+              전 과정이 이 패널에 단계별로 시각화됩니다.
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 우측/아래 패널: 수집된 데이터 기반 심층 기사 문단 (에메랄드/그린 계열) -->
+      <article class="panel panel-emerald">
+        <div class="panel-header">
+          <h2 class="panel-title">📰 심층 분석 기사 전문</h2>
+          <div style="display:flex; gap:8px;">
+            <button id="copyArticleBtn" type="button" class="btn btn-emerald" style="min-height:36px; padding:5px 12px; font-size:0.82rem;">📋 기사 복사</button>
+            <button id="downloadArticleBtn" type="button" class="btn" style="min-height:36px; padding:5px 12px; font-size:0.82rem;">⬇️ MD 저장</button>
+          </div>
+        </div>
+        <div id="articleContainer" class="panel-body article-view">
+          <div class="empty-state">
+            검색 및 분석이 완료되면 신문 기사 형식<br />
+            <strong>(제목 · 부제 · 리드문 · 심층 비판 본문)</strong>으로 완성된 원고가 표시됩니다.
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 하단 메타데이터 요약 카드: 인터넷 소스 출처 -->
+    <section class="sources-card" aria-label="인터넷 소스 출처">
+      <div class="sources-head">
+        <h3>📎 인터넷 소스 출처 메타데이터</h3>
+        <span id="sourceMetaInfo" style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">수집된 출처 0건</span>
+      </div>
+      <div id="sourcesGrid" class="sources-grid">
+        <div style="color:var(--text-muted); font-size:0.9rem; grid-column:1/-1;">
+          검색을 실행하면 기사에 인용된 실시간 뉴스 출처와 원문 링크 카드가 여기에 정리됩니다.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FastAPI (@main.py) 서버 URL 설정 모달 -->
+  <div id="configModal" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.08rem;">⚙️ FastAPI (@main.py) 서버 연동 설정</h3>
+        <button id="closeConfigBtn" type="button" class="btn" style="min-height:36px; padding:4px 10px;">✕</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-muted);">
+        Google Cloud Run에 배포한 <code>main.py</code>(FastAPI + LangGraph) 서버 URL을 입력하면 즉시 연동됩니다. 비워두면 GAS 내장 실시간 검색 엔진으로 동작합니다.
+      </p>
+      <form id="configForm" style="display:flex; flex-direction:column; gap:12px;">
+        <input id="serverUrlInput" class="topic-input" type="url" placeholder="https://graph-reporter-xxxx.a.run.app (비워두면 GAS 자체 실행)" />
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn" onclick="clearServerUrl()">초기화(GAS 모드)</button>
+          <button type="submit" class="btn btn-primary">연결 저장 및 확인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    var appState = {
+      busy: false,
+      lastTopic: '',
+      lastArticle: '',
+      serverUrl: ''
+    };
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    }
+
+    function callGas(fnName) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function (resolve, reject) {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Google Apps Script 웹앱 환경에서 실행해 주세요.'));
+          return;
+        }
+        var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        runner[fnName].apply(runner, args);
+      });
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('gr_theme', t);
+      document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+    }
+
+    function setStepper(activeIdx, allDone) {
+      for (var i = 1; i <= 4; i++) {
+        var el = document.getElementById('st' + i);
+        el.classList.remove('active', 'done');
+        if (allDone || i < activeIdx) el.classList.add('done');
+        else if (i === activeIdx) el.classList.add('active');
+      }
+    }
+
+    function updateStatusUi(res) {
+      var badge = document.getElementById('serverStatusBadge');
+      var text = document.getElementById('serverStatusText');
+      if (res && res.connected) {
+        badge.classList.remove('error');
+        badge.firstElementChild.textContent = '🟢';
+        text.textContent = res.label || 'Connected';
+      } else {
+        badge.classList.add('error');
+        badge.firstElementChild.textContent = '🔴';
+        text.textContent = (res && res.label) || '연결 확인 필요';
+      }
+      appState.serverUrl = (res && res.serverUrl) || '';
+      document.getElementById('serverUrlInput').value = appState.serverUrl;
+    }
+
+    function refreshServerStatus() {
+      callGas('checkServerConnection')
+        .then(updateStatusUi)
+        .catch(function (err) {
+          updateStatusUi({ connected: false, label: '연결 오류: ' + err.message });
+        });
+    }
+
+    function quickRun(topic) {
+      document.getElementById('topicInput').value = topic;
+      executeReport(topic);
+    }
+
+    function executeReport(topic) {
+      var cleaned = String(topic || '').trim();
+      if (!cleaned || appState.busy) return;
+
+      appState.busy = true;
+      appState.lastTopic = cleaned;
+      document.getElementById('runBtn').disabled = true;
+      document.getElementById('runBtn').textContent = '⏳ 실시간 검색 및 분석 중...';
+      document.getElementById('stepCountBadge').textContent = '실행 중...';
+
+      setStepper(1, false);
+      var timer2 = setTimeout(function () { if (appState.busy) setStepper(2, false); }, 1200);
+      var timer3 = setTimeout(function () { if (appState.busy) setStepper(3, false); }, 2800);
+
+      document.getElementById('traceContainer').innerHTML =
+        '<div class="trace-card"><div class="trace-meta"><span>RUNNING</span><span>LangGraph / RSS</span></div>' +
+        '<div class="trace-title">"' + escapeHtml(cleaned) + '" 최신 이슈 검색 및 분석을 진행 중입니다...</div>' +
+        '<div class="trace-detail">1차 이슈 검색 → 핵심 주체·목차 수립 → 추가 쟁점 재검색 → 심층 기사 생성 순서로 실행됩니다.</div></div>';
+
+      document.getElementById('articleContainer').innerHTML =
+        '<div class="empty-state">수집된 인터넷 기사를 교차 분석하여 심층 비판 원고를 작성 중입니다...</div>';
+
+      callGas('runReporterAgent', cleaned)
+        .then(function (res) {
+          clearTimeout(timer2);
+          clearTimeout(timer3);
+          if (!res || !res.ok) {
+            setStepper(0, false);
+            showToast((res && res.error) || '기사 생성에 실패했습니다.');
+            return;
+          }
+          setStepper(4, true);
+          appState.lastArticle = res.article || '';
+          renderTraceSteps(res.steps || [], res.engine || '', res.timestamp || '');
+          renderArticle(res.article || '');
+          renderSources(res.sources || [], res.timestamp || '');
+          showToast('심층 분석 기사 생성 완료!');
+        })
+        .catch(function (err) {
+          clearTimeout(timer2);
+          clearTimeout(timer3);
+          setStepper(0, false);
+          showToast('실행 오류: ' + err.message);
+          document.getElementById('traceContainer').innerHTML =
+            '<div class="empty-state">오류가 발생했습니다: ' + escapeHtml(err.message) + '</div>';
+        })
+        .finally(function () {
+          appState.busy = false;
+          document.getElementById('runBtn').disabled = false;
+          document.getElementById('runBtn').textContent = '🔍 인터넷 검색 & 심층 기사 생성';
+        });
+    }
+
+    function renderTraceSteps(steps, engine, ts) {
+      document.getElementById('stepCountBadge').textContent = steps.length + '단계 완료 · ' + (engine || '');
+      var container = document.getElementById('traceContainer');
+      if (!steps.length) {
+        container.innerHTML = '<div class="empty-state">실행 로그가 없습니다.</div>';
+        return;
+      }
+      container.innerHTML = steps
+        .map(function (st) {
+          var cls = st.type === 'final_article' ? 'trace-card final' : 'trace-card';
+          var nodeLabel = (st.node || 'node') + (st.tool ? ' · ' + st.tool : '');
+          return (
+            '<div class="' + cls + '">' +
+              '<div class="trace-meta">' +
+                '<span>STEP ' + escapeHtml(st.step) + '</span>' +
+                '<span>' + escapeHtml(nodeLabel) + '</span>' +
+              '</div>' +
+              '<div class="trace-title">' + escapeHtml(st.title) + '</div>' +
+              '<div class="trace-detail">' + escapeHtml(st.detail) + '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function renderArticle(md) {
+      var el = document.getElementById('articleContainer');
+      if (!md) {
+        el.innerHTML = '<div class="empty-state">생성된 기사가 없습니다.</div>';
+        return;
+      }
+
+      var lines = String(md).replace(/\r\n/g, '\n').split('\n');
+      var html = [];
+      var inLead = false;
+      var inList = false;
+
+      function closeList() {
+        if (inList) {
+          html.push('</ul>');
+          inList = false;
+        }
+      }
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) {
+          closeList();
+          continue;
+        }
+        if (line.indexOf('#### ') === 0) {
+          closeList();
+          inLead = false;
+          html.push('<h4>' + escapeHtml(line.slice(5)) + '</h4>');
+        } else if (line.indexOf('### ') === 0) {
+          closeList();
+          var h3 = line.slice(4);
+          inLead = h3.indexOf('리드문') !== -1;
+          html.push('<h3>' + escapeHtml(h3) + '</h3>');
+        } else if (line.indexOf('## ') === 0) {
+          closeList();
+          inLead = false;
+          html.push('<h2>' + escapeHtml(line.slice(3)) + '</h2>');
+        } else if (line.indexOf('# ') === 0) {
+          closeList();
+          inLead = false;
+          html.push('<h1>' + escapeHtml(line.slice(2)) + '</h1>');
+        } else if (line.indexOf('- ') === 0 || line.indexOf('• ') === 0) {
+          if (!inList) {
+            html.push('<ul>');
+            inList = true;
+          }
+          html.push('<li>' + escapeHtml(line.slice(2)) + '</li>');
+        } else {
+          closeList();
+          if (inLead) {
+            html.push('<div class="lead-box">' + escapeHtml(line) + '</div>');
+            inLead = false;
+          } else {
+            html.push('<p>' + escapeHtml(line) + '</p>');
+          }
+        }
+      }
+      closeList();
+      el.innerHTML = html.join('');
+    }
+
+    function renderSources(sources, ts) {
+      document.getElementById('sourceMetaInfo').textContent =
+        '수집된 출처 ' + sources.length + '건 · 기준 시각 ' + (ts || '');
+      var grid = document.getElementById('sourcesGrid');
+      if (!sources.length) {
+        grid.innerHTML = '<div style="color:var(--text-muted); font-size:0.9rem; grid-column:1/-1;">수집된 외부 링크 출처가 없습니다.</div>';
+        return;
+      }
+      grid.innerHTML = sources
+        .map(function (s) {
+          return (
+            '<div class="source-item">' +
+              '<div class="source-top">' +
+                '<span class="source-badge">' + escapeHtml(s.source || 'Web') + '</span>' +
+                '<span>' + escapeHtml(s.published || '') + '</span>' +
+              '</div>' +
+              '<div class="source-title">' + escapeHtml(s.title) + '</div>' +
+              (s.url ? '<a class="source-link" href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">원문 기사 열기 ↗</a>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function clearServerUrl() {
+      document.getElementById('serverUrlInput').value = '';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      applyTheme(localStorage.getItem('gr_theme') || 'dark');
+      refreshServerStatus();
+
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      document.getElementById('topicForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        executeReport(document.getElementById('topicInput').value);
+      });
+
+      document.getElementById('copyArticleBtn').addEventListener('click', function () {
+        if (!appState.lastArticle) { showToast('먼저 기사를 생성해 주세요.'); return; }
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(appState.lastArticle).then(function () {
+            showToast('기사 전문이 클립보드에 복사되었습니다.');
+          });
+        }
+      });
+
+      document.getElementById('downloadArticleBtn').addEventListener('click', function () {
+        if (!appState.lastArticle) { showToast('먼저 기사를 생성해 주세요.'); return; }
+        var blob = new Blob([appState.lastArticle], { type: 'text/markdown;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'graph_report_' + (appState.lastTopic || 'article').replace(/\s+/g, '_') + '.md';
+        a.click();
+      });
+
+      document.getElementById('configBtn').addEventListener('click', function () {
+        document.getElementById('configModal').classList.add('open');
+      });
+      document.getElementById('closeConfigBtn').addEventListener('click', function () {
+        document.getElementById('configModal').classList.remove('open');
+      });
+      document.getElementById('configForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var url = document.getElementById('serverUrlInput').value.trim();
+        callGas('saveServerConfig', { serverUrl: url })
+          .then(function (res) {
+            if (!res || !res.ok) { showToast((res && res.error) || '저장 실패'); return; }
+            updateStatusUi(res);
+            document.getElementById('configModal').classList.remove('open');
+            showToast('서버 연결 설정이 반영되었습니다.');
+          })
+          .catch(function (err) {
+            showToast('설정 저장 오류: ' + err.message);
+          });
+      });
+    });
+  </script>
+</body>
+</html>
